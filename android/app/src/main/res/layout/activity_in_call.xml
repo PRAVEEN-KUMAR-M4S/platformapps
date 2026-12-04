@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The in-call screen shown after Answer. It is a second layout, not a second
+  Activity: swapping content keeps one task entry and one lifecycle, which is
+  what you want when the phone is locked and the process may be recreated.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/call_background"
+    android:gravity="center_horizontal"
+    android:orientation="vertical"
+    android:padding="24dp">
+
+    <Space
+        android:layout_width="1dp"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+    <FrameLayout
+        android:layout_width="108dp"
+        android:layout_height="108dp"
+        android:background="@drawable/bg_avatar">
+
+        <ImageView
+            android:layout_width="60dp"
+            android:layout_height="60dp"
+            android:layout_gravity="center"
+            android:contentDescription="Caller avatar"
+            android:src="@drawable/ic_person" />
+    </FrameLayout>
+
+    <TextView
+        android:id="@+id/in_call_name"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="18dp"
+        android:text="Caller"
+        android:textColor="@color/call_text_primary"
+        android:textSize="24sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/in_call_handle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:text="+00 0000 0000"
+        android:textColor="@color/call_text_secondary"
+        android:textSize="14sp" />
+
+    <TextView
+        android:id="@+id/in_call_timer"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:text="00:00"
+        android:textColor="@color/call_text_primary"
+        android:textSize="20sp" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:text="In call"
+        android:textColor="@color/call_text_secondary"
+        android:textSize="12sp" />
+
+    <Space
+        android:layout_width="1dp"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <ImageButton
+                android:id="@+id/in_call_mute"
+                android:layout_width="64dp"
+                android:layout_height="64dp"
+                android:background="@drawable/circle_control"
+                android:contentDescription="Mute microphone"
+                android:padding="18dp"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_mic" />
+
+            <TextView
+                android:id="@+id/in_call_mute_label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="Mute"
+                android:textColor="@color/call_text_primary"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <ImageButton
+                android:id="@+id/in_call_speaker"
+                android:layout_width="64dp"
+                android:layout_height="64dp"
+                android:background="@drawable/circle_control"
+                android:contentDescription="Toggle speaker"
+                android:padding="18dp"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_speaker" />
+
+            <TextView
+                android:id="@+id/in_call_speaker_label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="Speaker"
+                android:textColor="@color/call_text_primary"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <ImageButton
+                android:id="@+id/in_call_end"
+                android:layout_width="64dp"
+                android:layout_height="64dp"
+                android:background="@drawable/circle_decline"
+                android:contentDescription="End call"
+                android:padding="16dp"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_call_end" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="End"
+                android:textColor="@color/call_text_primary"
+                android:textSize="12sp" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/in_call_open_app"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="28dp"
+        android:padding="8dp"
+        android:text="Open in app"
+        android:textColor="@color/call_link"
+        android:textSize="14sp" />
+</LinearLayout>
