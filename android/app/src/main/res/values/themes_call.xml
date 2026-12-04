@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      A framework (not AppCompat) theme, because CallActivity extends
+      android.app.Activity on purpose: adding AppCompat just for one screen would
+      add a dependency and hide how little the platform needs.
+
+      NoActionBar + fullscreen background is what makes the screen read as a call
+      screen instead of "an app screen with a toolbar".
+    -->
+    <style name="CallTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/call_background</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowShowWallpaper">false</item>
+    </style>
+</resources>

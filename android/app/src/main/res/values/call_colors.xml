@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Deliberately dark and boring: the native call screen should look like a
+         call screen, not compete with the Flutter lesson UI. -->
+    <color name="call_background">#FF0E1518</color>
+    <color name="call_text_primary">#FFFFFFFF</color>
+    <color name="call_text_secondary">#FF9AA5B1</color>
+    <color name="call_accept">#FF2E7D32</color>
+    <color name="call_decline">#FFC62828</color>
+    <color name="call_control">#FF263238</color>
+    <color name="call_avatar">#FF37474F</color>
+    <color name="call_link">#FF90CAF9</color>
+</resources>
