@@ -3,6 +3,13 @@ import 'lessons/lesson_01_platform_version.dart';
 import 'lessons/lesson_02_arguments.dart';
 import 'lessons/lesson_03_device_info.dart';
 import 'lessons/lesson_04_error_handling.dart';
+import 'lessons/lesson_05_sensor_monitor.dart';
+import 'lessons/lesson_06_spirit_level.dart';
+import 'lessons/lesson_07_shake.dart';
+import 'lessons/lesson_08_compass.dart';
+import 'lessons/lesson_09_steps.dart';
+import 'lessons/lesson_10_proximity.dart';
+import 'lessons/lesson_11_light_meter.dart';
 import 'lessons/lesson13_native_call_ui.dart';
 import 'lessons/lesson14_full_screen_intent.dart';
 import 'lessons/lesson15_foreground_service.dart';
@@ -11,8 +18,8 @@ import 'lessons/lesson17_in_call_screen.dart';
 
 /// Single source of truth for the roadmap shown on the home screen.
 ///
-/// Lessons 5-12 are listed now but have no [builder] yet, so the home screen
-/// renders them as "next" instead of pretending they work.
+/// Lesson 12 is listed but has no [builder] yet, so the home screen renders it as
+/// "next" instead of pretending it works.
 final List<Lesson> lessonCatalog = <Lesson>[
   Lesson(
     number: 1,
@@ -42,47 +49,57 @@ final List<Lesson> lessonCatalog = <Lesson>[
     subtitle: 'result.error / notImplemented / MissingPluginException',
     builder: (_) => const Lesson04ErrorHandling(),
   ),
+  // Level 2 is one architecture learned seven times: a MethodChannel for the
+  // questions, an EventChannel per sensor for the data, and all interpretation
+  // (angles, headings, thresholds) done in Dart.
   Lesson(
     number: 5,
     level: 2,
-    title: 'EventChannel',
-    subtitle: 'native -> Dart stream with onListen / onCancel',
+    title: 'Live sensor monitor',
+    subtitle: 'EventChannel: accelerometer + gyroscope, availability, start/stop',
+    builder: (_) => const Lesson05SensorMonitor(),
   ),
   Lesson(
     number: 6,
     level: 2,
-    title: 'Native -> Dart calls',
-    subtitle: 'setMethodCallHandler on the Dart side',
+    title: 'Digital spirit level',
+    subtitle: 'gravity -> roll/pitch angles, moving bubble, level tolerance',
+    builder: (_) => const Lesson06SpiritLevel(),
   ),
   Lesson(
     number: 7,
     level: 2,
-    title: 'Native APIs with real use',
-    subtitle: 'share sheet, haptics, toast, dialer, clipboard',
+    title: 'Shake detection',
+    subtitle: '|a| magnitude, threshold, hysteresis, shake counter',
+    builder: (_) => const Lesson07Shake(),
   ),
   Lesson(
     number: 8,
     level: 2,
-    title: 'Runtime permissions',
-    subtitle: 'granted / denied / permanently denied',
+    title: 'Digital compass',
+    subtitle: 'magnetometer + accelerometer, tilt compensation, rotating needle',
+    builder: (_) => const Lesson08Compass(),
   ),
   Lesson(
     number: 9,
     level: 2,
-    title: 'BasicMessageChannel',
-    subtitle: 'String, JSON and Standard codecs',
+    title: 'Step counter',
+    subtitle: 'TYPE_STEP_COUNTER, ACTIVITY_RECOGNITION, daily count in prefs',
+    builder: (_) => const Lesson09Steps(),
   ),
   Lesson(
     number: 10,
     level: 2,
-    title: 'Threading',
-    subtitle: 'background coroutine / DispatchQueue, no UI jank',
+    title: 'Proximity sensor',
+    subtitle: 'on-change events, near/far, simulated screen off',
+    builder: (_) => const Lesson10Proximity(),
   ),
   Lesson(
     number: 11,
     level: 2,
-    title: 'Type-safe channels with Pigeon',
-    subtitle: 'generated API instead of hand-written strings',
+    title: 'Ambient light meter',
+    subtitle: 'lux, log gauge, thresholds, theme follows the light',
+    builder: (_) => const Lesson11LightMeter(),
   ),
   Lesson(
     number: 12,

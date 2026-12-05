@@ -27,7 +27,40 @@ class _Lesson01PlatformVersionState extends State<Lesson01PlatformVersion> {
       _failed = false;
       _lines = const <String>['invokeMethod("getPlatformVersion") sent…'];
     });
-    try {} catch (e) {}
+    try {
+      final String version = await _service.getPlatformBuildId();
+      if (!mounted) return;
+      setState(() {
+        _lines = <String>[
+          'Native reply: "$version"',
+          'Decoded on Dart as String.',
+        ];
+      });
+    } on MissingPluginException {
+      // Thrown for an unknown channel name, an unregistered method, or running
+      // on a platform with no native implementation (web/desktop/windows here).
+      if (!mounted) return;
+      setState(() {
+        _failed = true;
+        _lines = const <String>[
+          'MissingPluginException: nothing answered on this channel.',
+          'Check the channel name, and remember hot reload cannot add native code.',
+        ];
+      });
+    } on PlatformException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _failed = true;
+        _lines = <String>[
+          'PlatformException(code: ${error.code})',
+          error.message ?? '(no message)',
+        ];
+      });
+    } finally {
+      if (mounted) {
+        setState(() => _busy = false);
+      }
+    }
   }
 
   Future<void> _call() async {

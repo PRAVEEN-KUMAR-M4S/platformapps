@@ -19,6 +19,14 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.DISABLE_KEYGUARD" />
 
+    <!--
+      Level 2 · step counter.
+      TYPE_STEP_COUNTER is gated behind the ACTIVITY_RECOGNITION runtime
+      permission from Android 10 (API 29). Without it the sensor registers fine
+      and then silently delivers no events.
+    -->
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+
     <application
         android:label="Platform Code Lab"
         android:name="${applicationName}"

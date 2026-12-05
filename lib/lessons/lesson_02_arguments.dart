@@ -70,13 +70,16 @@ class _Lesson02ArgumentsState extends State<Lesson02Arguments> {
           'difference -> ${reply.difference}',
           'product    -> ${reply.product}',
           'quotient   -> ${reply.quotient?.toString() ?? 'null (native sent null)'}',
+          'average     -> ${reply.average}',
         ];
       });
     } on MissingPluginException {
       if (!mounted) return;
       setState(() {
         _failed = true;
-        _lines = const <String>['MissingPluginException — channel name or native registration is wrong.'];
+        _lines = const <String>[
+          'MissingPluginException — channel name or native registration is wrong.',
+        ];
       });
     } on PlatformException catch (error) {
       if (!mounted) return;
@@ -109,16 +112,28 @@ class _Lesson02ArgumentsState extends State<Lesson02Arguments> {
             Expanded(
               child: TextField(
                 controller: _aController,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
-                decoration: const InputDecoration(labelText: 'a', border: OutlineInputBorder()),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                  signed: true,
+                ),
+                decoration: const InputDecoration(
+                  labelText: 'a',
+                  border: OutlineInputBorder(),
+                ),
               ),
             ),
             const SizedBox(width: 12),
             Expanded(
               child: TextField(
                 controller: _bController,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
-                decoration: const InputDecoration(labelText: 'b', border: OutlineInputBorder()),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                  signed: true,
+                ),
+                decoration: const InputDecoration(
+                  labelText: 'b',
+                  border: OutlineInputBorder(),
+                ),
               ),
             ),
           ],

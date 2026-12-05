@@ -1,8 +1,8 @@
 # Platform Code Lab
 
 A Flutter app whose only purpose is to teach **Dart <-> native platform code** through
-small, runnable lessons. Android is Kotlin, iOS is Swift, and every lesson exists on both
-platforms — except Level 3, which is Android-only by nature (see below).
+small, runnable lessons. Level 1 is written for both platforms (Kotlin and Swift);
+Levels 2 and 3 are Android-only, for the reasons given below.
 
 ## Run it
 
@@ -11,11 +11,12 @@ flutter pub get
 flutter run            # Android device/emulator or iOS device/simulator
 ```
 
-Native code is compiled: after editing `MainActivity.kt`, anything in `call/`, or
-`AppDelegate.swift` do a full stop and `flutter run` again. Hot reload only ships Dart.
+Native code is compiled: after editing `MainActivity.kt`, anything in `sensors/` or
+`call/`, or `AppDelegate.swift` do a full stop and `flutter run` again. Hot reload only
+ships Dart.
 
-> iOS needs macOS + Xcode. On Windows you can run every lesson on Android; the Swift side
-> is written to match but cannot be built here.
+> iOS needs macOS + Xcode. On Windows you can run every lesson on Android; the Level 1
+> Swift side is written to match but cannot be built here.
 
 ## Structure
 
@@ -27,25 +28,29 @@ lib/
 ├── lesson_catalog.dart           the roadmap (single source of truth)
 ├── models/
 │   ├── lesson.dart
+│   ├── sensor_models.dart        readings, accuracy, per-sensor info
 │   └── call_models.dart          Dart mirror of the native call state
 ├── services/                     ONE service class per channel
 │   ├── lesson01_platform_version_service.dart
 │   ├── lesson02_math_service.dart
 │   ├── lesson03_device_info_service.dart
 │   ├── lesson04_error_service.dart
+│   ├── sensor_service.dart       1 MethodChannel + 6 EventChannels (Level 2)
 │   └── call_platform_service.dart   MethodChannel + EventChannel for Level 3
 ├── lessons/                      one screen per lesson
-│   ├── lesson_01_platform_version.dart
-│   ├── lesson_02_arguments.dart
-│   ├── lesson_03_device_info.dart
-│   ├── lesson_04_error_handling.dart
+│   ├── lesson_01_platform_version.dart … lesson_04_error_handling.dart
+│   ├── lesson_05_sensor_monitor.dart … lesson_11_light_meter.dart   (Level 2)
 │   └── lesson13_…lesson17 (Level 3)
 └── widgets/
     ├── lesson_scaffold.dart      shared frame + How it works / Mistakes / Try it
     └── output_card.dart          monospace result area
 
 android/app/src/main/kotlin/com/example/platform_code_lab/
-├── MainActivity.kt               channels for lessons 1-4, calls CallChannels.register
+├── MainActivity.kt               channels for lessons 1-4, calls SensorChannels + CallChannels
+├── sensors/                      Level 2
+│   ├── SensorChannels.kt         1 MethodChannel, registers the 6 EventChannels
+│   ├── SensorStreams.kt          one StreamHandler per sensor shape
+│   └── StepCounter.kt            daily count in SharedPreferences
 └── call/                         Level 3, Android only
     ├── CallChannels.kt           MethodChannel + EventChannel
     ├── CallSession.kt            the data every screen renders
@@ -73,6 +78,7 @@ Channel names all follow `<reverse-domain>/<feature>`:
 | 2 | `lab.platform_code_lab/lesson_02` |
 | 3 | `lab.platform_code_lab/lesson_03` |
 | 4 | `lab.platform_code_lab/lesson_04` |
+| 5-11 | `lab.platform_code_lab/sensors` (questions) + `lab.platform_code_lab/sensors/{accelerometer,gyroscope,magnetometer,light,proximity,step}` (streams) |
 | 13-17 | `lab.platform_code_lab/call` (commands) + `lab.platform_code_lab/call_events` (state) |
 
 ## Roadmap
@@ -84,16 +90,20 @@ Channel names all follow `<reverse-domain>/<feature>`:
 3. Native device info — battery, model, OS version, app version.
 4. Error handling — `result.error`, `notImplemented`, `PlatformException`, `MissingPluginException`.
 
-**Level 2 · Intermediate** (next)
+**Level 2 · Intermediate**
 
-5. EventChannel — native -> Dart streams, `onListen` / `onCancel`.
-6. Native -> Dart calls — `setMethodCallHandler` on the Dart side.
-7. Native APIs with real use — share sheet, haptics, toast, dialer, clipboard.
-8. Runtime permissions — granted / denied / permanently denied.
-9. BasicMessageChannel — String, JSON and Standard codecs.
-10. Threading — background coroutine / DispatchQueue, and what blocking the UI does.
-11. Pigeon — a generated, type-safe API replacing a hand-written channel.
-12. Platform views — `AndroidView` / `UiKitView`.
+5. Live sensor monitor — accelerometer + gyroscope, availability, start/stop.
+6. Digital spirit level — gravity into roll/pitch, moving bubble, 1° tolerance.
+7. Shake detection — vector magnitude, threshold, hysteresis, counter.
+8. Digital compass — magnetometer + accelerometer, tilt compensation, needle.
+9. Step counter — `TYPE_STEP_COUNTER`, `ACTIVITY_RECOGNITION`, persisted daily count.
+10. Proximity sensor — on-change events, near/far, simulated screen off.
+11. Ambient light meter — lux, log gauge, thresholds, theme follows the light.
+12. Platform views — `AndroidView` / `UiKitView` *(not built yet)*.
+
+Still on the backlog for this level: `BasicMessageChannel`, moving work off the platform
+thread, `Pigeon`, native -> Dart calls with `setMethodCallHandler`, and the small native
+APIs (share sheet, haptics, dialer).
 
 **Level 3 · Native call screen (Android only)**
 
@@ -102,6 +112,61 @@ Channel names all follow `<reverse-domain>/<feature>`:
 15. Foreground service — `phoneCall` type, ringtone, audio focus, 45 s timeout.
 16. Cold start and the event bridge — prefs + buffered `EventChannel` while Dart is not running.
 17. In-call screen and Flutter hand-off — one call, native owner, Flutter renderer.
+
+## Level 2 · one architecture, seven sensors
+
+```
+Dart                                Kotlin
+----                                ------
+availability()          ------>     getDefaultSensor(type) != null   (MethodChannel)
+sensor.accelerometer()  ------>     onListen  -> registerListener
+  .listen((r) => ...)                   sensor events -> sink.success(map)
+subscription.cancel()   ------>     onCancel  -> unregisterListener
+```
+
+Everything that needs interpreting — angles, heading, thresholds, lux categories — is
+ordinary Dart on top of plain numbers. That split is deliberate:
+
+- **Native owns the hardware**: registration, sample rate, accuracy, the permission.
+- **Dart owns the meaning**: a spirit level is `atan2`, not a new platform API.
+- **No polling**: EventChannel is the one-way street; a `Timer` calling a MethodChannel
+  is the mistake this level exists to prevent.
+
+Sample rates are `SENSOR_DELAY_GAME` (~50 Hz) for motion and `SENSOR_DELAY_NORMAL` for
+light, proximity and steps. Lesson 5 prints the *measured* rate next to the requested one,
+because the hardware and the channel both cap it.
+
+### Permissions
+
+| Permission | Lesson | Why |
+| --- | --- | --- |
+| `ACTIVITY_RECOGNITION` | 9 | runtime permission from Android 10; without it `TYPE_STEP_COUNTER` registers and then sends nothing |
+
+The other five sensors need no permission at all. Stage-fright warning: on Android 12+
+there is no "sensors" permission group — a sensor either exists or it does not.
+
+### Testing it
+
+1. `flutter run` on a **real device** (emulators have no step counter and usually no
+   proximity or light sensor; the "missing sensor" chips are the lesson there).
+2. Lesson 5: press Start, tilt the phone, watch the trace and the measured event rate.
+3. Lesson 6: lay the phone on a table, press *Zero here*, then lift one edge.
+4. Lesson 7: shake once, hard. The counter must move by exactly 1.
+5. Lesson 8: walk outside, move in a figure 8, compare the needle with a real compass.
+6. Lesson 9: grant the permission, walk 20 steps, then kill and reopen the app — the
+   daily total survives because it lives in `SharedPreferences`, not in Dart.
+7. Lesson 10: cover the top bezel with your hand; the simulated screen goes black.
+8. Lesson 11: cover the sensor, then point the phone at a lamp; the screen theme follows.
+
+### Known limits
+
+- Every sensor value is device-specific. Accuracy, ranges and battery cost differ enough
+  that a threshold tuned on one phone may not work on another — print the numbers first.
+- Level 2 is Kotlin only. The iOS counterpart (`CMMotionManager`, `CMPedometer`,
+  `UIScreen.brightness`) is a real exercise, but it cannot be built or tested here, and
+  unverified Swift in a teaching repo is worse than an honest gap.
+- The ambient light lesson switches a *local* theme, not the app theme: a sensor should
+  not silently repaint the whole lab.
 
 ## Why Level 3 has no iOS half
 

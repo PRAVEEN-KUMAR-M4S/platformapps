@@ -37,19 +37,27 @@ class _Lesson03DeviceInfoState extends State<Lesson03DeviceInfo> {
           'osVersion    : ${info.osVersion}',
           'apiLevel     : ${info.apiLevel ?? 'null (iOS sends NSNull)'}',
           'appVersion   : ${info.appVersion}',
+          'isPhysicalDevice  : ${info.isPhysicalDevice}',
+          'locale            : ${info.locale}',
+          'screenWidthDp     : ${info.screenWidthDp}',
         ];
       });
     } on MissingPluginException {
       if (!mounted) return;
       setState(() {
         _failed = true;
-        _lines = const <String>['MissingPluginException — is the channel registered in MainActivity/AppDelegate?'];
+        _lines = const <String>[
+          'MissingPluginException — is the channel registered in MainActivity/AppDelegate?',
+        ];
       });
     } on PlatformException catch (error) {
       if (!mounted) return;
       setState(() {
         _failed = true;
-        _lines = <String>['PlatformException(code: ${error.code})', error.message ?? ''];
+        _lines = <String>[
+          'PlatformException(code: ${error.code})',
+          error.message ?? '',
+        ];
       });
     } finally {
       if (mounted) {

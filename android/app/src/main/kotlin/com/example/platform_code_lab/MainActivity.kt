@@ -7,11 +7,13 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import com.example.platform_code_lab.call.CallChannels
+import com.example.platform_code_lab.sensors.SensorChannels
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import java.util.Locale
 
 /**
  * Android half of the lab.
@@ -19,7 +21,7 @@ import io.flutter.plugin.common.MethodChannel
  * Level 1 lessons (1-4) live here; each lesson is one MethodChannel and one
  * private registration function, so you can read a lesson top to bottom.
  */
-class MainActivity : FlutterActivity() {
+class MainActivity : FlutterActivity() { // inheritance , inheriting the proper from the  flutter activity
 
     companion object {
         // Channel names are plain strings: nothing verifies that Dart and Kotlin
@@ -48,11 +50,30 @@ class MainActivity : FlutterActivity() {
         registerLesson03(messenger)
         registerLesson04(messenger)
 
+        // Level 2 lives in its own package: one MethodChannel for questions
+        // (availability, step totals, permissions) and six EventChannels for the
+        // sensor streams themselves.
+        SensorChannels.register(this, messenger)
+
         // Level 3 lives in its own file: one MethodChannel for call commands,
         // one EventChannel for call state. Everything else about the call
         // (notifications, service, full-screen Activity) is Android-only code
         // that Dart can start but not host.
         CallChannels.register(this, messenger)
+    }
+
+    /**
+     * The step counter asks for ACTIVITY_RECOGNITION at runtime; the answer comes
+     * back here, not to the MethodChannel handler. FlutterActivity also needs it
+     * (plugins use it), so `super` runs first and our handler looks at the code.
+     */
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        SensorChannels.onRequestPermissionsResult(requestCode, grantResults)
     }
 
     // ---------------------------------------------------------------------
@@ -68,10 +89,17 @@ class MainActivity : FlutterActivity() {
                     result.success(
                         "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})"
                     )
+
+                "getPlatformBuildID" ->
+                    result.success(
+                        "Build ID ${Build.ID}"
+                    )
                 // No handler for this method name. Dart sees MissingPluginException,
                 // not a PlatformException — a distinction worth remembering.
                 else -> result.notImplemented()
             }
+
+    
         }
     }
 
@@ -122,6 +150,7 @@ class MainActivity : FlutterActivity() {
                         "difference" to a - b,
                         "product" to a * b,
                         "quotient" to if (b == 0.0) null else a / b,
+                        "average" to (a+b)/args.size,
                         "nativeTypes" to mapOf(
                             "a" to (args["a"]?.javaClass?.name ?: "null"),
                             "b" to (args["b"]?.javaClass?.name ?: "null")
@@ -154,6 +183,9 @@ class MainActivity : FlutterActivity() {
             "deviceModel" to "${Build.MANUFACTURER} ${Build.MODEL}",
             "osVersion" to "Android ${Build.VERSION.RELEASE}",
             "apiLevel" to Build.VERSION.SDK_INT,
+            "isPhysicalDevice" to !Build.FINGERPRINT.contains("generic"),
+            "locale" to Locale.getDefault().toLanguageTag(),
+            "screenWidthDp" to resources.configuration.screenWidthDp,
             // iOS has no API level, so its map sends NSNull for this key instead.
             "appVersion" to appVersion()
         )

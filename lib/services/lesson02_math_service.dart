@@ -8,6 +8,7 @@ class MathReply {
     required this.product,
     required this.quotient,
     required this.nativeTypes,
+    required this.average,
   });
 
   /// All arithmetic results are doubles because the native side widens the
@@ -18,6 +19,7 @@ class MathReply {
 
   /// Null when the native side sent null (division by zero) rather than an error.
   final double? quotient;
+  final double average;
 
   /// The *native* runtime type of each argument, e.g. `java.lang.Integer` /
   /// `__NSCFNumber`. This is the actual type-mapping lesson.
@@ -28,18 +30,18 @@ class MathReply {
   factory MathReply.fromMap(Map<String, dynamic> map) {
     double read(String key) => (map[key] as num).toDouble();
     final Map<dynamic, dynamic> rawTypes =
-        (map['nativeTypes'] as Map<dynamic, dynamic>?) ?? const <dynamic, dynamic>{};
+        (map['nativeTypes'] as Map<dynamic, dynamic>?) ??
+        const <dynamic, dynamic>{};
 
     return MathReply(
       sum: read('sum'),
       difference: read('difference'),
       product: read('product'),
       quotient: (map['quotient'] as num?)?.toDouble(),
+      average: (map['average']),
       nativeTypes: rawTypes.map<String, String>(
-        (dynamic key, dynamic value) => MapEntry<String, String>(
-          key.toString(),
-          value.toString(),
-        ),
+        (dynamic key, dynamic value) =>
+            MapEntry<String, String>(key.toString(), value.toString()),
       ),
     );
   }
@@ -51,7 +53,7 @@ class MathService {
   static const String channelName = 'lab.platform_code_lab/lesson_02';
 
   MathService({MethodChannel? channel})
-      : _channel = channel ?? const MethodChannel(channelName);
+    : _channel = channel ?? const MethodChannel(channelName);
 
   final MethodChannel _channel;
 
@@ -61,10 +63,11 @@ class MathService {
   /// sees a double. Declaring the parameter `double` would hide that difference
   /// behind an implicit conversion.
   Future<MathReply> compute({required num a, required num b}) async {
-    final Map<String, dynamic>? reply = await _channel.invokeMapMethod<String, dynamic>(
-      'compute',
-      <String, dynamic>{'a': a, 'b': b},
-    );
+    final Map<String, dynamic>? reply = await _channel
+        .invokeMapMethod<String, dynamic>('compute', <String, dynamic>{
+          'a': a,
+          'b': b,
+        });
 
     if (reply == null) {
       throw PlatformException(

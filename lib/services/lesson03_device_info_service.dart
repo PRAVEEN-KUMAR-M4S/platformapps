@@ -8,12 +8,18 @@ class DeviceInfo {
     required this.osVersion,
     required this.apiLevel,
     required this.appVersion,
+    required this.isPhysicalDevice,
+    required this.locale,
+    required this.screenWidthDp,
   });
 
   /// 0-100, or null when the platform cannot report it (emulator, iOS simulator).
   final int? batteryLevel;
   final String deviceModel;
   final String osVersion;
+  final bool isPhysicalDevice;
+  final String locale;
+  final int screenWidthDp;
 
   /// Android API level only. iOS sends NSNull for this key, which arrives as null.
   final int? apiLevel;
@@ -26,13 +32,13 @@ class DeviceInfoService {
   static const String channelName = 'lab.platform_code_lab/lesson_03';
 
   DeviceInfoService({MethodChannel? channel})
-      : _channel = channel ?? const MethodChannel(channelName);
+    : _channel = channel ?? const MethodChannel(channelName);
 
   final MethodChannel _channel;
 
   Future<DeviceInfo> getDeviceInfo() async {
-    final Map<String, dynamic>? map =
-        await _channel.invokeMapMethod<String, dynamic>('getDeviceInfo');
+    final Map<String, dynamic>? map = await _channel
+        .invokeMapMethod<String, dynamic>('getDeviceInfo');
 
     if (map == null) {
       throw PlatformException(
@@ -47,6 +53,9 @@ class DeviceInfoService {
       osVersion: map['osVersion']?.toString() ?? 'unknown',
       apiLevel: _asInt(map['apiLevel']),
       appVersion: map['appVersion']?.toString() ?? 'unknown',
+      isPhysicalDevice: map['isPhysicalDevice'],
+      locale: map['locale'],
+      screenWidthDp: map['screenWidthDp'],
     );
   }
 

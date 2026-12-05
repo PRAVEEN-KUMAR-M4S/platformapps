@@ -14,7 +14,7 @@ class PlatformVersionService {
   /// `TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
   /// .setMockMethodCallHandler(...)` instead of needing a device.
   PlatformVersionService({MethodChannel? channel})
-      : _channel = channel ?? const MethodChannel(channelName);
+    : _channel = channel ?? const MethodChannel(channelName);
 
   final MethodChannel _channel;
 
@@ -23,7 +23,16 @@ class PlatformVersionService {
   /// The `<String>` is a *cast*, not a hint: if native sends an int this throws
   /// instead of converting, which is exactly the signal you want while learning.
   Future<String> getPlatformVersion() async {
-    final String? version = await _channel.invokeMethod<String>('getPlatformVersion');
+    final String? version = await _channel.invokeMethod<String>(
+      'getPlatformVersion',
+    );
     return version ?? 'native returned null';
+  }
+
+  Future<String> getPlatformBuildId() async {
+    final String? buildId = await _channel.invokeMethod<String>(
+      'getPlatformBuildID',
+    );
+    return buildId ?? 'native returned null';
   }
 }
