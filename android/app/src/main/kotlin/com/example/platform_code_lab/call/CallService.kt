@@ -140,6 +140,7 @@ class CallService : Service() {
         )
 
         CallBridge.update(incoming, "incoming")
+        wakeScreen()
         startRingtone()
         startVibration()
         acquireWakeLock()
@@ -288,6 +289,34 @@ class CallService : Service() {
         } else {
             @Suppress("DEPRECATION")
             manager.abandonAudioFocus(null)
+        }
+    }
+
+    /**
+     * Turns the display on for an incoming call.
+     *
+     * CallActivity also sets FLAG_TURN_SCREEN_ON, but some vendor ROMs (MIUI)
+     * then still leave a sleeping display off, so the phone rings in a dark
+     * pocket and the user sees nothing. A wake lock with ACQUIRE_CAUSES_WAKEUP
+     * is the one mechanism those builds do honour. It is short-lived on
+     * purpose: the Activity's own screen-on flag takes over once it is drawn.
+     */
+    @Suppress("DEPRECATION")
+    private fun wakeScreen() {
+        val powerManager = getSystemService(Context.POWER_SERVICE) as? PowerManager ?: return
+        try {
+            powerManager.newWakeLock(
+                PowerManager.SCREEN_BRIGHT_WAKE_LOCK or
+                    PowerManager.ACQUIRE_CAUSES_WAKEUP or
+                    PowerManager.ON_AFTER_RELEASE,
+                "platform_code_lab:incoming_call_screen",
+            ).apply {
+                setReferenceCounted(false)
+                acquire(10_000L)
+            }
+        } catch (error: Exception) {
+            // The window flag is still there as a second attempt.
+            Log.w(TAG, "Could not wake the screen", error)
         }
     }
 

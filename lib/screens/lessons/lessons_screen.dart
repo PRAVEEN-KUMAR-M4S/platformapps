@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
-import 'lesson_catalog.dart';
-import 'models/lesson.dart';
+import '../../lesson_catalog.dart';
+import '../../models/lesson.dart';
 
-class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key});
+/// The teaching side of the app, unchanged from the lab: one screen per lesson,
+/// grouped by level. Reachable signed out as well.
+class LessonsScreen extends StatelessWidget {
+  const LessonsScreen({super.key});
 
   static String _levelTitle(int level) {
     switch (level) {
@@ -25,7 +27,7 @@ class HomeScreen extends StatelessWidget {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Platform Code Lab')),
+      appBar: AppBar(title: const Text('Lessons')),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 24),
         children: <Widget>[
@@ -33,7 +35,8 @@ class HomeScreen extends StatelessWidget {
             padding: EdgeInsets.fromLTRB(16, 16, 16, 8),
             child: Text(
               'One screen per lesson. Each screen shows the live channel result and '
-              'the exact native file that answers it.',
+              'the exact native file that answers it. These are teaching screens — the '
+              'Calls tab is the product.',
             ),
           ),
           for (final int level in byLevel.keys) ...<Widget>[
@@ -46,10 +49,7 @@ class HomeScreen extends StatelessWidget {
             ),
             for (final Lesson lesson in byLevel[level]!)
               ListTile(
-                leading: CircleAvatar(
-                  radius: 16,
-                  child: Text('${lesson.number}'),
-                ),
+                leading: CircleAvatar(radius: 16, child: Text('${lesson.number}')),
                 title: Text(lesson.title),
                 subtitle: Text(lesson.subtitle),
                 trailing: lesson.isAvailable

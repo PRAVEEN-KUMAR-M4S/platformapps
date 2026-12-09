@@ -94,17 +94,24 @@ class CallActivity : Activity() {
      * dismissing the keyguard the user has to swipe before answering.
      */
     private fun showOverKeyguard() {
+        // Set the window flags first, and on every version. MIUI and other vendor
+        // ROMs do not always apply setShowWhenLocked()/setTurnScreenOn(): the
+        // window then has neither flag, so a locked phone keeps ringing with the
+        // screen off and the call UI stays behind the keyguard. The explicit
+        // flags are what the window manager actually reads.
+        @Suppress("DEPRECATION")
+        window.addFlags(
+            WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
+                WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON,
+        )
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+
+        // Keep the platform's own bookkeeping in sync too (keyguard occlusion and
+        // screen-on accounting are tracked per Activity, not per window flag).
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             setShowWhenLocked(true)
             setTurnScreenOn(true)
-        } else {
-            @Suppress("DEPRECATION")
-            window.addFlags(
-                WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
-                    WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON,
-            )
         }
-        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
         val keyguard = getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && keyguard?.isKeyguardLocked == true) {

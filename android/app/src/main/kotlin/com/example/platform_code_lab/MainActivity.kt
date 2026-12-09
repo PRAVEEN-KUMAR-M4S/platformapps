@@ -7,6 +7,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import com.example.platform_code_lab.call.CallChannels
+import com.example.platform_code_lab.media.MediaPermissions
 import com.example.platform_code_lab.sensors.SensorChannels
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -60,6 +61,10 @@ class MainActivity : FlutterActivity() { // inheritance , inheriting the proper 
         // (notifications, service, full-screen Activity) is Android-only code
         // that Dart can start but not host.
         CallChannels.register(this, messenger)
+
+        // The real calls feature needs CAMERA + RECORD_AUDIO at runtime before
+        // ZEGO can publish anything. One channel, one answer map.
+        MediaPermissions.register(this, messenger)
     }
 
     /**
@@ -74,6 +79,9 @@ class MainActivity : FlutterActivity() { // inheritance , inheriting the proper 
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         SensorChannels.onRequestPermissionsResult(requestCode, grantResults)
+        // Returns true for its own request code; the two handlers never collide
+        // because each one checks the code it issued.
+        MediaPermissions.onRequestPermissionsResult(requestCode, permissions, grantResults)
     }
 
     // ---------------------------------------------------------------------

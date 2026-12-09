@@ -1,5 +1,8 @@
 plugins {
     id("com.android.application")
+    // START: FlutterFire Configuration
+    id("com.google.gms.google-services")
+    // END: FlutterFire Configuration
     id("kotlin-android")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
@@ -37,6 +40,14 @@ android {
             signingConfig = signingConfigs.getByName("debug")
         }
     }
+}
+
+dependencies {
+    // CallMessagingService subclasses FlutterFirebaseMessagingService, so the
+    // app module needs the Firebase Messaging classes on its compile classpath.
+    // The Flutter plugin only brings them in at runtime (implementation).
+    // 26.0.1 is the version the firebase_messaging plugin already resolves.
+    implementation("com.google.firebase:firebase-messaging:26.0.1")
 }
 
 flutter {

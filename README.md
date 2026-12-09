@@ -1,8 +1,15 @@
 # Platform Code Lab
 
-A Flutter app whose only purpose is to teach **Dart <-> native platform code** through
-small, runnable lessons. Level 1 is written for both platforms (Kotlin and Swift);
-Levels 2 and 3 are Android-only, for the reasons given below.
+Two things in one app:
+
+1. **Calls** — the main product: accounts, audio/video calling with ZEGOCLOUD, and call
+   history, backed by the FastAPI service described in the backend README.
+2. **Lessons** — the original teaching lab for **Dart <-> native platform code**. Level 1 is
+   written for both platforms (Kotlin and Swift); Levels 2 and 3 are Android-only, for the
+   reasons given below.
+
+Both live in the signed-in shell as tabs (Calls · Lessons · Account). The lessons are also
+reachable signed out, because teaching material should not need an account.
 
 ## Run it
 
@@ -18,14 +25,169 @@ ships Dart.
 > iOS needs macOS + Xcode. On Windows you can run every lesson on Android; the Level 1
 > Swift side is written to match but cannot be built here.
 
+## Main app: accounts and calls
+
+```
+signup / login  ->  access + refresh JWT  ->  create call  ->  accept  ->  ZEGO room
+                                                              |
+                                                    history + push + in-call UI
+```
+
+### Configuration
+
+All settings arrive at build time as `--dart-define` values. They live in
+`dart_defines.json`, which is git-ignored, so the ids and the machine's address never
+enter version control:
+
+```bash
+cp dart_defines.example.json dart_defines.json   # once, then edit it
+flutter run --dart-define-from-file=dart_defines.json
+```
+
+```json
+{
+  "API_BASE_URL": "http://10.0.2.2:8000",
+  "ZEGO_APP_ID": "123456789",
+  "ZEGO_APP_SIGN": ""
+}
+```
+
+`dart_defines.example.json` is the committed template and keeps empty secrets. A single
+`--dart-define=KEY=value` on the command line still works and wins over the file, which is
+handy for a one-off run against another machine. Both `flutter run` and
+`flutter build apk` accept `--dart-define-from-file`; rebuilding with a changed file is
+required because the values are compile-time constants.
+
+| Define | Default | Notes |
+| --- | --- | --- |
+| `API_BASE_URL` | `http://10.0.2.2:8000` | `10.0.2.2` is the Android emulator's alias for the host. A real phone cannot use it: use the machine's LAN IP, or the USB tunnel below. |
+| `ZEGO_APP_ID` | unset | Without it the call screen still creates/accepts calls on the backend but carries no media — it says so on screen. |
+| `ZEGO_APP_SIGN` | unset | Only for legacy AppSign auth. With Token auth (what the backend's token04 minting implies) leave it empty; passing it makes the SDK ignore the room token. |
+
+`android:usesCleartextTraffic="true"` is set in the manifest so a plain `http://`
+development backend works. Remove it, or move to a network-security config, before
+shipping anything that talks to a real domain.
+
+### Endpoints used
+
+| Call | What the app needs back |
+| --- | --- |
+| `POST /api/v1/auth/signup`, `POST /api/v1/auth/login` | token pair (`access_token`, `refresh_token`) |
+| `POST /api/v1/auth/refresh` | a new access token; called once automatically on a 401 |
+| `GET /api/v1/auth/me` | `id`, `email`, optional `full_name` |
+| `PUT /api/v1/auth/password` | 2xx |
+| `POST /api/v1/calls` | the call plus **`room_id` and `token`** for the caller |
+| `POST /api/v1/calls/{id}/accept` | the call plus the callee's own `token` |
+| `POST /api/v1/calls/{id}/decline`, `/end` | 2xx (a body is optional) |
+| `GET /api/v1/calls/{id}`, `GET /api/v1/calls` | one call / a list (bare array, or `calls`/`items`/`results`/`data`) |
+| `POST /api/v1/notifications/devices` | 2xx |
+
+The client parses camelCase and snake_case aliases for every field (`call_id`/`callId`,
+`zego_token`/`token`, …) because it is written against the documented contract rather
+than a checked-in schema. If the server renames a field, add the alias in
+`lib/models/server_call.dart`; the UI does not change.
+
+### Where the code lives
+
+```
+lib/
+├── core/
+│   ├── api_config.dart        dart_defines.json reading, ZEGO settings
+│   ├── api_client.dart        JSON, bearer token, one refresh-and-retry per 401
+│   ├── token_store.dart       token pair + response parsing
+│   └── app_services.dart      the object graph (no DI package) + AppScope
+├── models/
+│   ├── app_user.dart          /auth/me
+│   └── server_call.dart       the backend's call record (not the native lesson model)
+├── services/
+│   ├── auth_service.dart      signup / login / me / password / logout
+│   ├── calls_service.dart     create / accept / decline / end / get / history
+│   ├── device_service.dart    FCM token registration
+│   ├── push_service.dart      Firebase init, foreground + tapped pushes
+│   ├── zego_service.dart      engine, room join, publish, preview, Mute/camera
+│   └── media_permission_service.dart   CAMERA + RECORD_AUDIO over a MethodChannel
+├── state/session_controller.dart       the only writer of the token store
+└── screens/
+    ├── auth/                  welcome, login, signup
+    ├── calls/                 calls home (start, incoming, history) + live call
+    ├── lessons/lessons_screen.dart     the lab, unchanged
+    └── account/               profile, password, device, sign out
+```
+
+### How a call is carried
+
+- The backend mints a **token04 scoped to one room**; the app never holds `ZEGO_SERVER_SECRET`.
+- Both sides derive the peer's stream name from the call id: `call_<callId>_<userId>`, so
+  neither has to tell the other what it published.
+- One published stream carries audio and video. An audio-only call still publishes; only
+  preview and the video track are skipped.
+- Hanging up ends the call on the server **and** leaves the room. Leaving is what releases
+  the camera and microphone.
+- Incoming calls are visible in two ways: the backend's FCM push (foreground banner or
+  tapped notification) and the polling/refresh of the call list. Push is best-effort — a
+  phone without Play Services still gets calls while the app is open.
+
+### Getting a phone to the backend
+
+A USB-connected phone does not need the LAN at all, and this is the setup that
+survives firewalls and Wi-Fi client isolation:
+
+```bash
+adb reverse tcp:8000 tcp:8000      # phone's 127.0.0.1:8000 -> this PC's :8000
+```
+
+Then set `API_BASE_URL` to `http://127.0.0.1:8000` in `dart_defines.json` and
+rebuild. `adb reverse` is lost on unplug or reboot — run it again. To reach the
+server over Wi-Fi instead, uvicorn must listen on all interfaces
+(`uvicorn app.app:app --host 0.0.0.0 --port 8000`) **and** Windows Firewall must
+allow inbound TCP 8000 for `python.exe`.
+
+### If nothing happens when you tap Create account
+
+Open the `flutter run` console. Every request prints as `-> POST <url>` and its
+result as `<- 401 <url>` (or `<- FAILED ...` when it never left the phone):
+
+- **No `->` line at all** — the form did not validate, or the button was still
+  disabled from a previous tap.
+- **`<- FAILED` / `Cannot reach the API`** — the phone cannot see the PC. Run
+  `adb reverse` as above, or fix the LAN IP and firewall. Check from the phone
+  itself with `adb shell curl -s -o /dev/null -w '%{http_code}' <url>/api/v1/auth/me`
+  (401 is a *good* answer: the server is reachable).
+- **`<- 422`** — FastAPI rejected the body; the status line above it names the
+  field.
+
+### Testing it on two devices
+
+1. Start the backend: `uvicorn app.app:app --reload` (see the backend README).
+2. Run the app on two devices with `API_BASE_URL` pointing at the machine, sign up two
+   accounts.
+3. Copy device A's **user id** (Calls tab → copy icon) into device B's *Callee user id*.
+4. Device B creates the call; device A pulls to refresh (or taps the push) and accepts.
+5. Video should appear both ways within a second or two; the microphone button must mute
+   only that device.
+6. End on either side. Both return to the list, and the history shows `ended`.
+
+### Known limits
+
+- Android is the tested target. ZEGO builds for iOS, but nothing here was built or run on
+  an Apple device, and the media-permission channel answers `true` there instead of asking.
+- A push that arrives while the app is **force-stopped** shows the backend's notification but
+  cannot be turned into an in-app call screen without a native notification handler.
+  Incoming call UI for a cold app is the Level 3 lesson, not this feature.
+- No call ringtone, no audio-focus management, no CallKit/ConnectionService integration:
+  ZEGO routes call audio, but the app does not claim to be the system dialer.
+- Call history trusts the server's ordering and pagination; there is no infinite scroll.
+
 ## Structure
 
 ```
 lib/
 ├── main.dart                     runApp only
-├── app.dart                      MaterialApp + theme
-├── home_screen.dart              lesson list, grouped by level
+├── app.dart                      MaterialApp + theme + auth gate
 ├── lesson_catalog.dart           the roadmap (single source of truth)
+├── core/                         API client, tokens, config (main app)
+├── state/session_controller.dart who is signed in
+├── screens/                      auth, calls, lessons, account (main app)
 ├── models/
 │   ├── lesson.dart
 │   ├── sensor_models.dart        readings, accuracy, per-sensor info
@@ -41,12 +203,14 @@ lib/
 │   ├── lesson_01_platform_version.dart … lesson_04_error_handling.dart
 │   ├── lesson_05_sensor_monitor.dart … lesson_11_light_meter.dart   (Level 2)
 │   └── lesson13_…lesson17 (Level 3)
+├── lessons/lessons_screen.dart   the tab that lists the catalog
 └── widgets/
     ├── lesson_scaffold.dart      shared frame + How it works / Mistakes / Try it
     └── output_card.dart          monospace result area
 
 android/app/src/main/kotlin/com/example/platform_code_lab/
-├── MainActivity.kt               channels for lessons 1-4, calls SensorChannels + CallChannels
+├── MainActivity.kt               channels for lessons 1-4, calls SensorChannels + CallChannels, MediaPermissions
+├── media/MediaPermissions.kt     CAMERA + RECORD_AUDIO runtime request (main app)
 ├── sensors/                      Level 2
 │   ├── SensorChannels.kt         1 MethodChannel, registers the 6 EventChannels
 │   ├── SensorStreams.kt          one StreamHandler per sensor shape

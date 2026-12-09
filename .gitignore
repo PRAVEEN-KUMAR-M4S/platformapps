@@ -39,6 +39,10 @@ app.*.symbols
 # Obfuscation related
 app.*.map.json
 
+# Local build settings: base URL, ZEGO AppID/AppSign.
+# Copy dart_defines.example.json to dart_defines.json and fill in your own values.
+/dart_defines.json
+
 # Android Studio will place build artifacts here
 /android/app/debug
 /android/app/profile

@@ -1,4 +1,5 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <!--
       Level 3 · native call screen.
 
@@ -27,10 +28,27 @@
     -->
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
 
+    <!--
+      Calls feature.
+
+      INTERNET is what lets the app talk to the FastAPI backend and to ZEGO.
+      CAMERA and RECORD_AUDIO are runtime permissions (see media/MediaPermissions.kt);
+      declaring them here is still required.
+      MODIFY_AUDIO_SETTINGS lets the SDK route call audio to the earpiece/speaker.
+      ACCESS_NETWORK_STATE is how the SDK notices the network dropping mid-call.
+    -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+
     <application
         android:label="Platform Code Lab"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:usesCleartextTraffic="true">
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -66,6 +84,8 @@
             android:exported="false"
             android:launchMode="singleInstance"
             android:showOnLockScreen="true"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
             android:excludeFromRecents="true"
             android:theme="@style/CallTheme" />
 
@@ -77,6 +97,30 @@
             android:name=".call.CallService"
             android:exported="false"
             android:foregroundServiceType="phoneCall" />
+
+        <!--
+          FCM entry point for the calls feature.
+
+          A push with call data (call_id, caller_name, ...) reaches
+          CallMessagingService, which rings through CallService, whose
+          notification carries the full-screen intent that opens CallActivity.
+        -->
+        <service
+            android:name=".call.CallMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+        <!--
+          Only one service can own MESSAGING_EVENT. Ours subclasses the
+          FlutterFire one and calls through to it, so removing the plugin's
+          declaration keeps Dart's listeners alive without two competing
+          receivers.
+        -->
+        <service
+            android:name="io.flutter.plugins.firebase.messaging.FlutterFirebaseMessagingService"
+            tools:node="remove" />
 
         <!-- Notification actions (Answer / Decline / End) arrive here. -->
         <receiver
