@@ -54,8 +54,6 @@ class SessionController extends ChangeNotifier {
   AppUser? get user => _user;
   bool get busy => _busy;
 
-  bool get isSignedIn => _status == SessionStatus.signedIn;
-
   /// Cold start: restore the stored pair and ask the backend who it belongs to.
   ///
   /// A network failure does not sign the user out — the tokens may still be

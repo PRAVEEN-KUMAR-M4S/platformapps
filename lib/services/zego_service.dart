@@ -40,7 +40,6 @@ class ZegoService {
   Stream<String> get events => _events.stream;
 
   bool get isConfigured => _config.isConfigured;
-  bool get isInRoom => _inRoom;
 
   Future<void> ensureEngine() async {
     if (_engineCreated) return;
@@ -203,14 +202,6 @@ class ZegoService {
       _userId = null;
       remoteStreams.clear();
     }
-  }
-
-  /// Called once when the app is disposed: the engine is process-wide.
-  Future<void> destroy() async {
-    if (!_engineCreated) return;
-    await leave();
-    await ZegoExpressEngine.destroyEngine();
-    _engineCreated = false;
   }
 }
 

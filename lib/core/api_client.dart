@@ -18,7 +18,6 @@ class ApiException implements Exception {
   /// Raw response body, kept for debugging without leaking it into the UI.
   final String? detail;
 
-  bool get isNetwork => statusCode == 0;
   bool get isUnauthorized => statusCode == 401;
 
   @override

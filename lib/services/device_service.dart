@@ -24,14 +24,6 @@ class DeviceService {
     );
   }
 
-  Future<void> markActive(String fcmToken) async {
-    await _api.send(
-      'PATCH',
-      '/api/v1/notifications/devices/$fcmToken',
-      body: const <String, Object?>{'active': true},
-    );
-  }
-
   /// Call this before clearing the tokens: the endpoint is authenticated.
   Future<void> remove(String fcmToken) async {
     await _api.send('DELETE', '/api/v1/notifications/devices/$fcmToken');

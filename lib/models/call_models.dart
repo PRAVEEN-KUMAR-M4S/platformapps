@@ -19,7 +19,6 @@ enum CallState {
   bool get isTerminal =>
       this == CallState.ended || this == CallState.missed || this == CallState.declined;
 
-  bool get isRinging => this == CallState.ringing || this == CallState.answering;
 }
 
 /// What Dart sends when it asks for a call to start.
